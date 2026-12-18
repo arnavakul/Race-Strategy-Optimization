@@ -1,9 +1,8 @@
 import pickle
-import numpy as np
-import pandas as pd
-
 from pathlib import Path
 
+import numpy as np
+import pandas as pd
 
 # Paths
 
@@ -178,12 +177,9 @@ for track in tracks:
             compound_reference_times.values()
         )
 
-    for compound in compound_reference_times:
+    for compound, reference_time in compound_reference_times.items():
 
-        delta = (
-            compound_reference_times[compound]
-            - soft_reference
-        )
+        delta = reference_time - soft_reference
 
         compound_pace_delta[
             compound
@@ -342,9 +338,7 @@ for track in tracks:
 
         degradation_samples[
             compound
-        ] = int(
-
-            len(
+        ] = len(
 
                 track_df[
                     (
@@ -360,8 +354,6 @@ for track in tracks:
 
             )
 
-        )
-
     compound_usage = {}
 
     for compound in [
@@ -374,17 +366,13 @@ for track in tracks:
 
         compound_usage[
             compound
-        ] = int(
-
-            len(
+        ] = len(
 
                 track_df[
                     track_df["Compound"] == compound
                 ]
 
             )
-
-        )
 
     track_characteristics[
         track

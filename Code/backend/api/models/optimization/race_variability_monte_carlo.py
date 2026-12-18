@@ -1,17 +1,9 @@
 import random
 import statistics
 
-from api.models.simulation.race_executor import (
-    execute_race
-)
-
-from api.models.simulation.strategy_simulation import (
-    simulate_strategy
-)
-
-from api.models.optimization.strategy_generator import (
-    generate_strategies
-)
+from api.models.optimization.strategy_generator import generate_strategies
+from api.models.simulation.race_executor import execute_race
+from api.models.simulation.strategy_simulation import simulate_strategy
 
 
 def run_monte_carlo(

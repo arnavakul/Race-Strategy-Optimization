@@ -1,6 +1,4 @@
-from api.models.simulation.race_constraints import(
-    validate_strategy
-)
+from api.models.simulation.race_constraints import validate_strategy
 
 # COMPOUNDS = ["SOFT", "MEDIUM", "HARD","INTERMEDIATE","WET"]
 

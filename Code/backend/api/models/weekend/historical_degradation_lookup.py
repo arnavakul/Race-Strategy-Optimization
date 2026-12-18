@@ -1,12 +1,10 @@
-import pickle
-import numpy as np
 import json
+import pickle
 
+import numpy as np
+from api.config.paths import REPORTS_PATH, SAVED_MODELS_PATH
 from api.config.weekend_config import *
 
-from api.config.paths import (
-    SAVED_MODELS_PATH, REPORTS_PATH
-)
 
 def load_degradation_models():
 
@@ -75,14 +73,14 @@ def get_latest_track_key(
 
     matching_keys = [
         key
-        for key in models.keys()
+        for key in models
         if key.startswith(track)
     ]
 
     if not matching_keys:
         return None
 
-    return sorted(matching_keys)[-1]
+    return max(matching_keys)
 
 def build_weekend_degradation_report(
     track
@@ -190,7 +188,7 @@ def get_fastest_compound(
     for compound,data in degradation_report.items():
 
         scores[compound] = (
-            degradation_report[compound][
+            data[
                 "deg_rate"
             ]
         )

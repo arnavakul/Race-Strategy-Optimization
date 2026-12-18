@@ -48,16 +48,14 @@ def validate_stint_lengths(strategy):
 def validate_compound_rules(strategy):
     wet_race = is_wet_race(strategy)
     
-    used_compounds = set(compound for compound, _ in strategy)
+    used_compounds = {compound for compound, _ in strategy}
     
     if wet_race:
         return True
     
     dry_used = used_compounds.intersection(VALID_DRY_COMPOUNDS)
     
-    if len(dry_used) <2: 
-        return False
-    return True 
+    return len(dry_used) >= 2
 
 def validate_weather_strategy(strategy, weather_state): #checks for the current compounds. meaning if the weather is dry check if all the tyres are dry or not[ferrari will be sad]
     allowed_compounds = (
@@ -74,13 +72,8 @@ def validate_weather_strategy(strategy, weather_state): #checks for the current 
     
 
 def validate_strategy(strategy, race_laps):
-    if not validate_total_laps(strategy,race_laps):
-        return False
-    
-    if not validate_stint_lengths(strategy):
-        return False
-    
-    if not validate_compound_rules(strategy):
-        return False
-    
-    return True
+    return (
+        validate_total_laps(strategy, race_laps)
+        and validate_stint_lengths(strategy)
+        and validate_compound_rules(strategy)
+    )

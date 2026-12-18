@@ -1,20 +1,12 @@
-from api.models.simulation.lap_time_engine import (
-    compute_lap_time
-)
-
-from api.models.simulation.pitstop_model import (
-    get_pitstop_time
-)
+import random
 
 from api.models.simulation.fuel_state import (
-    FUEL_EFFECT_PER_KG
+    FUEL_BURN_PER_LAP_KG,
+    FUEL_EFFECT_PER_KG,
 )
-
-from api.models.simulation.safety_car_model import (
-    get_safety_car_multiplier
-)
-
-import random
+from api.models.simulation.lap_time_engine import compute_lap_time
+from api.models.simulation.pitstop_model import get_pitstop_time
+from api.models.simulation.safety_car_model import get_safety_car_multiplier
 
 
 def get_weather_compound(
@@ -211,7 +203,7 @@ def simulate_rival_lap(
         race_year=2024
     )
 
-    rival["fuel_load"] -= 1.8
+    rival["fuel_load"] -= FUEL_BURN_PER_LAP_KG
 
     rival["fuel_load"] = max(
         rival["fuel_load"],

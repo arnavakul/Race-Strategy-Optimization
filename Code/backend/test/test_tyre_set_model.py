@@ -1,6 +1,4 @@
-from api.models.simulation.tyre_set_model import (
-    create_tyre_set
-)
+from api.models.simulation.tyre_set_model import create_tyre_set
 
 for i in range(10):
 

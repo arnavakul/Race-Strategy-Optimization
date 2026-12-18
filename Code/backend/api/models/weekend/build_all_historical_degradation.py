@@ -1,7 +1,8 @@
 from api.models.weekend.historical_degradation_lookup import (
     generate_weekend_degradation,
-    load_degradation_models
+    load_degradation_models,
 )
+
 
 def build_all_reports():
 
@@ -9,7 +10,7 @@ def build_all_reports():
 
     tracks = set()
 
-    for key in models.keys():
+    for key in models:
 
         track = "_".join(
             key.split("_")[:-1]

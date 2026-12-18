@@ -1,33 +1,12 @@
-from typing import List, Dict, Any
 import random
+from typing import Any
 
-from api.models.simulation.lap_time_engine import (
-    compute_lap_time
-)
-
-from api.models.simulation.fuel_state import (
-    FuelState
-)
-
-from api.models.simulation.track_model import (
-    get_track_parameters
-)
-
-from api.models.simulation.crossover_logic import (
-    get_recommended_compound
-)
-
-from api.models.simulation.pitstop_model import (
-    get_pitstop_time
-)
-
-from api.models.simulation.strategy_decision_engine import (
-    should_pit
-)
-
-from api.models.simulation.race_state import (
-    RaceState
-)
+from api.models.simulation.crossover_logic import get_recommended_compound
+from api.models.simulation.fuel_state import FuelState
+from api.models.simulation.lap_time_engine import compute_lap_time
+from api.models.simulation.pitstop_model import get_pitstop_time
+from api.models.simulation.strategy_decision_engine import should_pit
+from api.models.simulation.track_model import get_track_parameters
 
 # STINT SIMULATOR
 
@@ -38,17 +17,20 @@ def simulate_stint(
     weather_timeline,
     race_state,
     starting_lap: int = 0,
-    weekend_tyre_model=None
-) -> Dict[str, Any]:
+    weekend_tyre_model=None,
+    fuel_state: FuelState | None = None,
+) -> dict[str, Any]:
 
     # Store lap telemetry
-    results: List[Dict[str, Any]] = []
+    results: list[dict[str, Any]] = []
 
     # Total stint time
     cumulative_time: float = 0.0
 
     # Initialize fuel model
-    fuel = FuelState(
+    # A caller simulating a full race passes one shared state so a pit stop
+    # changes tyres without magically refuelling the car.
+    fuel = fuel_state or FuelState(
         starting_fuel=100,
         fuel_burn_per_lap=1.8,
     )
@@ -164,7 +146,7 @@ def simulate_stint(
         )
 
         # Compute lap physics
-        lap_data: Dict[str, Any] = (
+        lap_data: dict[str, Any] = (
 
             compute_lap_time(
 
@@ -180,7 +162,9 @@ def simulate_stint(
 
                 fuel_correction=fuel_correction,
 
-                weekend_tyre_model=weekend_tyre_model
+                weekend_tyre_model=weekend_tyre_model,
+
+                tyre_set=race_state.current_tyre_set,
 
             )
 

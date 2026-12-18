@@ -15,25 +15,11 @@ def should_pit_for_weather(
     current_weather
 ):
 
-    if current_weather == "MIXED":
-
-        if current_compound in SLICK_COMPOUNDS:
-
-            return True
-
-    elif current_weather == "WET":
-
-        if current_compound not in WET_COMPOUNDS:
-
-            return True
-
-    elif current_weather == "DRY":
-
-        if current_compound in WET_COMPOUNDS:
-
-            return True
-
-    return False
+    return (
+        current_weather == "MIXED" and current_compound in SLICK_COMPOUNDS
+    ) or (
+        current_weather == "WET" and current_compound not in WET_COMPOUNDS
+    ) or (current_weather == "DRY" and current_compound in WET_COMPOUNDS)
 
 
 def get_recommended_compound(

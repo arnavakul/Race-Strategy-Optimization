@@ -1,8 +1,8 @@
-import os
 import glob
+import os
+
 import numpy as np
 import pandas as pd
-
 from api.config.paths import FULL_LAPS_PATH
 
 all_files = glob.glob(

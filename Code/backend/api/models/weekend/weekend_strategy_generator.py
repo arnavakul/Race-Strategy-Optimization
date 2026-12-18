@@ -1,38 +1,25 @@
-import itertools
 
-from api.models.weekend.weekend_team_strength_builder import (
-    build_session_report,
-    build_team_metrics,
-    calculate_team_strength_score
-)
-from api.models.weekend.historical_degradation_lookup import(
-    generate_weekend_degradation as historical_degradation
-)
-
-from api.models.weekend.weekend_live_degradation_builder import (
-    build_live_degradation_report
-)
-
-from api.models.simulation.track_model import (
-    get_track_parameters
-)
-
-from api.models.optimization.strategy_optimizer import (
-    strategy_optimizer 
-)
-
-from api.models.weekend.weekend_tyre_model import (
-    build_weekend_tyre_model
-)
-
-from api.config.race_calendar import (
-    RACE_CALENDAR
-)
-
-import pandas as pd
 import json
 
+import pandas as pd
 from api.config.paths import REPORTS_PATH
+from api.config.race_calendar import RACE_CALENDAR
+from api.models.optimization.strategy_optimizer import strategy_optimizer
+from api.models.simulation.track_model import get_track_parameters
+from api.models.weekend.historical_degradation_lookup import (
+    generate_weekend_degradation as historical_degradation,
+)
+from api.models.weekend.weekend_live_degradation_builder import (
+    build_live_degradation_report,
+)
+from api.models.weekend.weekend_tyre_model import build_weekend_tyre_model
+
+from Code.backend.api.models.weekend.team_strength_builder import (
+    build_session_report,
+    build_team_metrics,
+    calculate_team_strength_score,
+)
+
 
 def load_weekend_data(
     fp1_file,

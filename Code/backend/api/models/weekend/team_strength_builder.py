@@ -15,12 +15,8 @@
 # NOR	  McLaren	 72.1	    73.5
 
 
-from api.models.weekend.practice_session_analyzer import (
-    generate_practice_report
-)
-
 import pandas as pd
-
+from api.models.weekend.practice_session_analyzer import generate_practice_report
 
 # -------------------------------------------------------
 # DRIVER SESSION REPORT
@@ -65,35 +61,70 @@ def build_session_report(
 def build_team_metrics(
     session_report
 ):
+    """
+    Aggregate driver reports into team-level metrics.
+
+    Best Lap
+        -> minimum
+        (best possible qualifying pace)
+
+    Long Run Pace
+        -> median
+        (less affected by one poor driver)
+
+    Degradation
+        -> median
+
+    Consistency
+        -> median
+
+    Confidence
+        -> average confidence score
+    """
+
+    confidence_map = {
+        "NONE": 0,
+        "LOW": 1,
+        "MEDIUM": 2,
+        "HIGH": 3
+    }
+
+    df = session_report.copy()
+    
+    df = df[
+        df["long_run_pace"].notna()
+    ].copy()
+
+    df["confidence_score"] = (
+        df["confidence"]
+        .map(confidence_map)
+        .fillna(0)
+    )
 
     team_df = (
 
-        session_report
+        df
 
         .groupby(
             "team",
             as_index=False
         )
 
-        .agg(
+        .agg({
 
-            {
+            "best_lap":"median",
 
-                "best_lap":
-                    "mean",
+            "long_run_pace":"median",
 
-                "long_run_pace":
-                    "mean",
+            "degradation_rate":"median",
 
-                "tyre_management":
-                    "mean",
+            "consistency":"median",
 
-                "consistency":
-                    "mean"
+            "confidence_score":"mean",
 
-            }
+            "score":"mean"
 
-        )
+        })
 
     )
 
@@ -150,44 +181,42 @@ def calculate_team_strength_score(
     df = team_metrics.copy()
 
     df["quali_score"] = normalize(
-
         df["best_lap"]
-
     )
 
     df["race_score"] = normalize(
-
         df["long_run_pace"]
-
     )
 
-    df["tyre_management_score"] = normalize(
-
-        df["tyre_management"]
-
+    df["degradation_score"] = normalize(
+        df["degradation_rate"]
     )
 
     df["consistency_score"] = normalize(
-
         df["consistency"]
+    )
 
+    df["confidence_score"] = (
+        df["confidence_score"] / 3
+    ) * 100
+    
+    df["stint_score"] = normalize(
+        df["score"]
     )
 
     df["team_strength"] = (
 
-        df["quali_score"] * 0.25
+        df["quali_score"] * 0.20 +
 
-        +
+        df["race_score"] * 0.35 +
 
-        df["race_score"] * 0.45
+        df["degradation_score"] * 0.20 +
 
-        +
+        df["consistency_score"] * 0.10 +
 
-        df["tyre_management_score"] * 0.20
+        df["confidence_score"] * 0.05 +
 
-        +
-
-        df["consistency_score"] * 0.10
+        df["stint_score"] * 0.10
 
     )
 
@@ -196,18 +225,11 @@ def calculate_team_strength_score(
         df
 
         .sort_values(
-
             "team_strength",
-
             ascending=False
-
         )
 
-        .reset_index(
-
-            drop=True
-
-        )
+        .reset_index(drop=True)
 
     )
 
@@ -218,19 +240,31 @@ def calculate_team_strength_score(
 # TESTING
 # -------------------------------------------------------
 
+
 if __name__ == "__main__":
 
-    fp2_file = (
+    import os
 
-        r"C:\DevProjects\Race Strategy Optimization"
-
-        r"\Code\backend\data\processed"
-
-        r"\FP2\clean_laps"
-
-        r"\monaco_2026_FP2_clean.parquet"
-
+    BASE_DIR = os.path.dirname(
+        os.path.dirname(
+            os.path.dirname(
+                os.path.dirname(__file__)
+            )
+        )
     )
+
+    print("BASE_DIR =", BASE_DIR)
+
+    fp2_file = os.path.join(
+        BASE_DIR,
+        "data",
+        "processed",
+        "FP2",
+        "clean_laps",
+        "austria_2026_FP2_clean.parquet"
+    )
+
+    print(fp2_file)
 
     fp2_df = pd.read_parquet(
 
@@ -294,7 +328,7 @@ if __name__ == "__main__":
 
                 "race_score",
 
-                "tyre_management_score",
+                "degradation_score",
 
                 "consistency_score",
 

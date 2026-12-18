@@ -1,8 +1,7 @@
-from api.models.simulation.scenario_forecaster import (
-    forecast_scenario
-)
-
 import random
+
+from api.models.simulation.scenario_forecaster import forecast_scenario
+
 
 def run_strategy_monte_carlo(
     race_state, scenario, simulations=100

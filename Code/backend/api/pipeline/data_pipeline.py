@@ -1,11 +1,10 @@
-import fastf1
-import pandas as pd
-import os
 import gc
+import os
 import time
 
-os.makedirs('./cache', exist_ok=True)
-fastf1.Cache.enable_cache('./cache')
+import fastf1
+from api.config.paths import CACHE_PATH, PROCESSED_PATH
+from api.features.fuel_correction import add_lap_time_features
 
 
 def convert_time_columns(dataset):
@@ -99,7 +98,8 @@ def process_session(
     session_type: str,
     save_path: str
 ):
-    
+    CACHE_PATH.mkdir(parents=True, exist_ok=True)
+    fastf1.Cache.enable_cache(str(CACHE_PATH))
 
     print(
         f"\nLoading "
@@ -158,7 +158,7 @@ def process_session(
 
             break
 
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 - retry FastF1 failures across backend versions
 
             print(
                 f"Retry {attempt+1}/{max_retries} "
@@ -304,57 +304,7 @@ def process_session(
 
         return
 
-    # ==================================
-    # FUEL CORRECTION
-    # ==================================
-
-    k = 0.04
-
-    clean_laps[
-        'FuelCorrectedLapTime'
-    ] = (
-
-        clean_laps[
-            'LapTimeSeconds'
-        ]
-
-        - k * clean_laps[
-            'LapNumber'
-        ]
-    )
-
-    # ==================================
-    # NORMALIZATION
-    # ==================================
-
-    fastest = clean_laps[
-        'FuelCorrectedLapTime'
-    ].min()
-
-    clean_laps[
-        'NormalizedLapTime'
-    ] = (
-
-        clean_laps[
-            'FuelCorrectedLapTime'
-        ]
-
-        - fastest
-    )
-
-    # ==================================
-    # DELTA WITHIN STINT
-    # ==================================
-
-    clean_laps[
-        'DeltaLapTime'
-    ] = clean_laps.groupby(
-        ['Driver', 'Stint']
-    )[
-        'FuelCorrectedLapTime'
-    ].transform(
-        lambda x: x - x.iloc[0]
-    )
+    clean_laps = add_lap_time_features(clean_laps)
 
     # SESSION BEST LAP
     clean_laps[
@@ -543,10 +493,7 @@ def run_weekend_pipeline():
         "R"
     ]
 
-    save_path = (
-        r"C:\DevProjects\Race Strategy Optimization"
-        r"\Code\backend\data\processed"
-    )
+    save_path = str(PROCESSED_PATH)
     
     print(
         f"\nSaving to: {save_path}"
@@ -561,7 +508,7 @@ def run_weekend_pipeline():
                 try:
 
                     print(
-                        f"\n========================="
+                        "\n========================="
                     )
 
                     print(
@@ -572,7 +519,7 @@ def run_weekend_pipeline():
                     )
 
                     print(
-                        f"========================="
+                        "========================="
                     )
 
                     process_session(
@@ -585,7 +532,7 @@ def run_weekend_pipeline():
 
                     time.sleep(2)
 
-                except Exception as e:
+                except Exception as e:  # noqa: BLE001 - continue processing remaining sessions
 
                     print(
                         f"Error processing "

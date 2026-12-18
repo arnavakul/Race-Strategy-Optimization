@@ -1,6 +1,4 @@
-from api.models.simulation.rival_driver import (
-    create_rival_driver
-)
+from api.models.simulation.rival_driver import create_rival_driver
 
 
 def create_rival_pool():

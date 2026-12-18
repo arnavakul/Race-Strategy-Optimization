@@ -1,12 +1,8 @@
-from api.models.simulation.strategy_scenario_analyzer import (
-    generate_scenarios
-)
-
-
-
 from api.models.simulation.monte_carlo_strategy_evaluator import (
-    run_strategy_monte_carlo
+    run_strategy_monte_carlo,
 )
+from api.models.simulation.strategy_scenario_analyzer import generate_scenarios
+
 
 def generate_recommendation(race_state):
     scenarios = generate_scenarios(race_state)

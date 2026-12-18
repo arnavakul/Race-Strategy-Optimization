@@ -9,8 +9,10 @@
 # Red Bull      93              95             93.8
 
 
-import os 
-import pandas as pd 
+import os
+
+import pandas as pd
+from api.config.paths import PROCESSED_PATH
 
 TRACKS = [
     "Abu Dhabi",
@@ -32,10 +34,7 @@ TRACKS = [
     "Suzuka"
 ]
 
-processed_path = (
-    r"C:\DevProjects\Race Strategy Optimization"
-    r"\Code\backend\data\processed"
-)
+processed_path = PROCESSED_PATH
 
 def load_session_data(
     track,

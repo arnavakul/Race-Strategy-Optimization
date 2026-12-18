@@ -1,13 +1,10 @@
-import os
 import glob
+import os
 import pickle
+
 import numpy as np
 import pandas as pd
-
-from api.config.paths import (
-    FULL_LAPS_PATH,
-    SAVED_MODELS_PATH
-)
+from api.config.paths import FULL_LAPS_PATH, SAVED_MODELS_PATH
 
 all_files = glob.glob(
     str(FULL_LAPS_PATH / "*.parquet")

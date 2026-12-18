@@ -1,5 +1,5 @@
 from api.models.optimization.race_variability_monte_carlo import (
-    run_strategy_monte_carlo
+    run_strategy_monte_carlo,
 )
 
 

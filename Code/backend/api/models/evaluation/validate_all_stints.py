@@ -1,12 +1,9 @@
-import os
 import glob
+import os
+
 import pandas as pd
-
 from api.config.paths import FULL_LAPS_PATH
-
-from api.models.evaluation.validate_stint import (
-    validate_stint
-)
+from api.models.evaluation.validate_stint import validate_stint
 
 all_files = glob.glob(
     str(FULL_LAPS_PATH / "*.parquet")

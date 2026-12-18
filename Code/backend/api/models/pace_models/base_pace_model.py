@@ -1,50 +1,35 @@
-import pandas as pd
-import os
+"""Build per-track baseline pace artifacts from cleaned race laps."""
+
 import pickle
-import glob
 
-BASE_DIR = os.path.dirname(os.path.dirname(os.path.dirname(__file__)))
+import pandas as pd
+from api.config.paths import CLEAN_LAPS_PATH, SAVED_MODELS_PATH
 
-processed_data_path = os.path.join(
-    BASE_DIR,
-    "data",
-    "processed"
-)
 
-output_path = os.path.join(
-    BASE_DIR,
-    "models",
-    "saved_models",
-    "track_base_pace.pkl"
-)
+def build_base_pace_model() -> dict[str, float]:
+    track_base_pace = {}
+    for file_path in sorted(CLEAN_LAPS_PATH.glob("*.parquet")):
+        laps = pd.read_parquet(file_path, columns=["LapTimeSeconds"])
+        lap_times = pd.to_numeric(laps["LapTimeSeconds"], errors="coerce")
+        lap_times = lap_times[lap_times.between(45, 180)]
+        if lap_times.empty:
+            continue
 
-parquet_files = glob.glob(
-    os.path.join(processed_data_path,"*.parquet")
-)
+        # Keep the fastest decile to limit traffic and slow-lap effects.
+        cutoff = lap_times.quantile(0.10)
+        base_pace = float(lap_times[lap_times <= cutoff].median())
+        track_key = file_path.stem.removesuffix("_clean").lower()
+        track_base_pace[track_key] = round(base_pace, 3)
 
-# print(parquet_files)
-# print(processed_data_path)
+    if not track_base_pace:
+        raise ValueError(f"No usable cleaned race laps found in {CLEAN_LAPS_PATH}")
 
-track_base_pace = {}
+    SAVED_MODELS_PATH.mkdir(parents=True, exist_ok=True)
+    output_path = SAVED_MODELS_PATH / "track_base_pace.pkl"
+    with output_path.open("wb") as model_file:
+        pickle.dump(track_base_pace, model_file)
+    return track_base_pace
 
-for file in parquet_files:
-    df = pd.read_parquet(file)
-    track_name = os.path.basename(file).replace(".parquet","")
-    print(df.columns)
-    
-    df = df[df["LapTimeSeconds"].notna()]
-    
-    sorted_laps = df.sort_values("LapTimeSeconds")
-    
-    top_n = max(1, int(len(sorted_laps)*0.10))
-    
-    best_laps = sorted_laps.head(top_n)
-    
-    base_pace = best_laps["LapTimeSeconds"].median()
-    
-    track_base_pace[track_name] = round(base_pace,3)
-    
-    print(f"{track_name}: {base_pace}")
 
-with open(output_path, "wb")as f:
-    pickle.dump(track_base_pace, f)
+if __name__ == "__main__":
+    print(build_base_pace_model())

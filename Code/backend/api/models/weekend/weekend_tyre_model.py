@@ -1,4 +1,3 @@
-from copy import deepcopy
 
 
 def build_weekend_tyre_model(
@@ -76,13 +75,12 @@ def build_weekend_tyre_model(
 if __name__ == "__main__":
 
     from api.models.weekend.historical_degradation_lookup import (
-        generate_weekend_degradation
+        generate_weekend_degradation,
     )
-
     from api.models.weekend.weekend_live_degradation_builder import (
-        load_weekend_data,
+        build_live_degradation_report,
         filter_long_run_laps,
-        build_live_degradation_report
+        load_weekend_data,
     )
 
 

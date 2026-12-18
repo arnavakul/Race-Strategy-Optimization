@@ -1,71 +1,30 @@
-import os
 import pickle
 
-from api.models.simulation.fuel_state import FuelState
-
-from api.models.simulation.track_model import (
-    get_track_parameters
-)
-
-from api.models.simulation.track_evolution_model import (
-    get_track_grip
-)
-
-from api.models.simulation.driver_behavior_model import (
-    DRIVER_PROFILES
-)
-
-from api.models.simulation.tyre_set_model import (
-    get_freshness_penalty, get_performance_offset
-)
-
-from api.models.optimization.stochastic_models import(
-    StochasticModels
-)
-
-from api.models.simulation.ml_pace_adapter import (
-    get_ml_pace_adjustment
-)
-
-# Paths
-
-BASE_DIR = os.path.dirname(
-    os.path.dirname(
-        os.path.dirname(__file__)
-    )
-)
-
-base_pace_path = os.path.join(
-    BASE_DIR,
-    "models",
-    "saved_models",
-    "track_base_pace.pkl"
-)
-
-deg_model_path = os.path.join(
-    BASE_DIR,
-    "models",
-    "saved_models",
-    "all_tracks_degradation.pkl"
-)
+from api.config.paths import SAVED_MODELS_PATH
+from api.models.optimization.stochastic_models import StochasticModels
+from api.models.simulation.driver_behavior_model import DRIVER_PROFILES
+from api.models.simulation.fuel_model import get_fuel_effect_per_kg
+from api.models.simulation.fuel_state import RACE_STARTING_FUEL_KG
+from api.models.simulation.ml_pace_adapter import get_ml_pace_adjustment
+from api.models.simulation.track_evolution_model import get_track_grip
+from api.models.simulation.track_model import get_track_parameters
+from api.models.simulation.tyre_set_model import get_performance_offset
 
 # Load models
 
-with open(base_pace_path, "rb") as f:
-
+with (SAVED_MODELS_PATH / "track_base_pace.pkl").open("rb") as f:
     track_base_pace = pickle.load(f)
-    print(track_base_pace.keys())
-
-with open(deg_model_path, "rb") as f:
-
-    degradation_models = pickle.load(f)
 
 # Base pace
+
+_STARTING_FUEL_TIME_OFFSET = (
+    RACE_STARTING_FUEL_KG * get_fuel_effect_per_kg()
+)
 
 def get_base_pace(track):
 
     if track in track_base_pace:
-        return track_base_pace[track] + 4.5
+        return track_base_pace[track] + _STARTING_FUEL_TIME_OFFSET
 
     candidates = [
 
@@ -83,9 +42,9 @@ def get_base_pace(track):
             f"No base pace model found for {track}"
         )
 
-    latest = sorted(candidates)[-1]
+    latest = max(candidates)
 
-    return track_base_pace[latest] + 4.5
+    return track_base_pace[latest] + _STARTING_FUEL_TIME_OFFSET
 
 # Tyre degradation
 
@@ -211,11 +170,12 @@ def compute_lap_time(
     race_year=2024,
     weekend_tyre_model = None,
     driver_rating=None,
-    team_strength=None
+    team_strength=None,
+    include_stochastic=True,
 ):
 
     track_data = get_track_parameters(track)
-    
+
     # Driver behavior profile
     driver_data = DRIVER_PROFILES[
         driver_profile
@@ -262,7 +222,7 @@ def compute_lap_time(
     compound_offset = (
         compound_pace_delta[compound]
     )
-    
+
     ml_adjustment = get_ml_pace_adjustment(
         driver=driver,
         team=team,
@@ -273,11 +233,6 @@ def compute_lap_time(
         stint=stint,
         race_year=race_year
     )
-    
-    ml_adjustment = (
-        ml_adjustment
-        - 5.0
-    ) * 0.05
 
     # Core lap time model
     lap_time = (
@@ -291,28 +246,17 @@ def compute_lap_time(
         - fuel_correction
 
         - pace_gain
-        
-        + ml_adjustment 
-    )   
-    
+
+        + ml_adjustment
+    )
+
     # Tyre freshness penalty
 
-    freshness_penalty = 0
+    freshness_penalty = 0.0
     performance_offset = 0
-    
-    if False:
-
-        freshness_penalty = (
-            get_freshness_penalty(
-                tyre_set
-            )
-        )
-        
-        performance_offset =(
-            get_performance_offset(
-                tyre_set
-            )
-        )
+    if tyre_set is not None:
+        # Tyre age already models wear, so don't add a second wear penalty.
+        performance_offset = get_performance_offset(tyre_set)
 
     lap_time += freshness_penalty
     lap_time += performance_offset
@@ -323,10 +267,9 @@ def compute_lap_time(
     )
 
     # Optional micro-randomness
-    lap_time += (
-        StochasticModels.sample_driver_variation()
-    )
-    
+    if include_stochastic:
+        lap_time += StochasticModels.sample_driver_variation()
+
     return {
 
         "lap_time": float(lap_time),
@@ -340,94 +283,16 @@ def compute_lap_time(
         "fuel_correction": float(fuel_correction),
 
         "track_grip": float(track_grip),
-        
+
         "freshness_penalty": (
             float(freshness_penalty)
         ),
-        
+
         "performance_offset": (
             float(performance_offset)
         ),
-        
+
         "ml_adjustment":
             float(ml_adjustment),
-        
+
     }
-
-# Testing
-
-from api.models.simulation.tyre_set_model import (
-    create_tyre_set
-)
-
-test_tyre = create_tyre_set(
-
-    compound="MEDIUM",
-
-    freshness=0.82,
-
-    heat_cycles=2,
-
-    used_laps=6
-)
-
-def main():
-
-    fuel = FuelState(
-        starting_fuel=100,
-        fuel_burn_per_lap=1.8
-    )
-
-    for lap in range(1, 21):
-
-        fuel_correction = (
-            fuel.getFuelCorrection()
-        )
-
-        result = compute_lap_time(
-
-            track="bahrain_2022",
-
-            compound="MEDIUM",
-
-            tyre_age=lap,
-
-            fuel_correction=fuel_correction,
-
-            current_lap=lap,
-
-            total_laps=57,
-
-            driver_profile="AGGRESSIVE",
-            
-            tyre_set=test_tyre,
-            
-            
-        )
-        
-
-        print(
-
-            f"Lap {lap:>2} | "
-
-            f"Lap Time: {result['lap_time']:.3f} | "
-
-            f"Grip: {result['track_grip']:.3f} | "
-
-            f"Deg: {result['degradation']:.3f}"
-            
-            f"Freshness Penalty: "
-            
-            f"{result['freshness_penalty']:.3f}"
-            
-            f"\nTyre Performance Offset: "
-            
-            f"{test_tyre['performance_offset']:.3f}\n"
-            
-        )        
-
-        fuel.burnFuel()
-
-if __name__ == "__main__":
-
-    main()

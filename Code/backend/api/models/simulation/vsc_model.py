@@ -5,6 +5,7 @@
 
 import random
 
+
 def check_virtual_safety_Car():
     return random.random() < 0.013
 

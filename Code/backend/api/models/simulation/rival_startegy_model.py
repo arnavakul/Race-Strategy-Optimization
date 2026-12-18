@@ -12,6 +12,7 @@
 
 import random
 
+
 #generate gap to rival
 def generate_rival_gap():
     return random.uniform(
@@ -20,15 +21,9 @@ def generate_rival_gap():
 
 #generate undercut opportunity 
 def should_attempt_undercut(rival_gap):
-    
-    if rival_gap <= 2.0:
-        return True
-    return False
+    return rival_gap <= 2.0
 
 #generate overcut opportunity 
 def should_attempt_overcut(rival_gap):
-    
-    if rival_gap > 2.0:
-        return True
-    return False
+    return rival_gap > 2.0
 

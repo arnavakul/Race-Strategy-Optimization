@@ -31,11 +31,7 @@ def analyze_scenario(
 
         predicted_finish += 0
 
-    elif scenario == "PIT_PLUS_5":
-
-        predicted_finish += 1
-
-    elif scenario == "STAY_OUT":
+    elif scenario == "PIT_PLUS_5" or scenario == "STAY_OUT":
 
         predicted_finish += 1
 

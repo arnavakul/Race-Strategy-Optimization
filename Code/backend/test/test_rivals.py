@@ -1,11 +1,5 @@
-from api.models.simulation.rival_pool import (
-    create_rival_pool
-)
-
-from api.models.simulation.rival_race_executor import (
-    simulate_rival_lap
-)
-
+from api.models.simulation.rival_pool import create_rival_pool
+from api.models.simulation.rival_race_executor import simulate_rival_lap
 
 if __name__ == "__main__":
 

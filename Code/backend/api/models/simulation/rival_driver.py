@@ -1,4 +1,6 @@
-#rival driver sim
+from api.models.simulation.fuel_state import RACE_STARTING_FUEL_KG
+
+# rival driver sim
 
 def create_rival_driver(
     name,
@@ -11,7 +13,7 @@ def create_rival_driver(
         
         "team":team,
         
-        "fuel_load": 100.0,
+        "fuel_load": RACE_STARTING_FUEL_KG,
         
         "pace_offset": pace_offset,
         

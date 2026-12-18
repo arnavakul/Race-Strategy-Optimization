@@ -1,6 +1,7 @@
-import os
+
 import fastf1
 import pandas as pd
+from api.config.paths import CACHE_PATH, DATA_PATH
 
 TRACKS = [
     "Abu Dhabi",
@@ -29,20 +30,7 @@ YEARS = [
     2025
 ]
 
-OUTPUT_FOLDER = (
-    r"C:\DevProjects\Race Strategy Optimization"
-    r"\Code\backend\data\historical_results"
-)
-
-os.makedirs(
-    OUTPUT_FOLDER,
-    exist_ok=True
-)
-
-fastf1.Cache.enable_cache(
-    r"C:\DevProjects\Race Strategy Optimization"
-    r"\Code\backend\api\cache"
-)
+OUTPUT_FOLDER = DATA_PATH / "historical_results"
 
 
 def get_race_results(
@@ -51,6 +39,9 @@ def get_race_results(
 ):
 
     try:
+
+        CACHE_PATH.mkdir(parents=True, exist_ok=True)
+        fastf1.Cache.enable_cache(str(CACHE_PATH))
 
         print(
             f"Loading {track} {year}"
@@ -99,7 +90,7 @@ def get_race_results(
 
         return rows
 
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 - isolate failures to one downloaded event
 
         print(
             f"Failed {track} {year}"
@@ -111,6 +102,8 @@ def get_race_results(
 
 
 def build_results_database():
+
+    OUTPUT_FOLDER.mkdir(parents=True, exist_ok=True)
 
     all_rows = []
 
@@ -129,10 +122,7 @@ def build_results_database():
         all_rows
     )
 
-    save_file = os.path.join(
-        OUTPUT_FOLDER,
-        "race_results.parquet"
-    )
+    save_file = OUTPUT_FOLDER / "race_results.parquet"
 
     results_df.to_parquet(
         save_file,
@@ -140,10 +130,7 @@ def build_results_database():
     )
 
     results_df.to_csv(
-        save_file.replace(
-            ".parquet",
-            ".csv"
-        ),
+        save_file.with_suffix(".csv"),
         index=False
     )
 

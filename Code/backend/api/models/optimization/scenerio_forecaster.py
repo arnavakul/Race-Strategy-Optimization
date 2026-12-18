@@ -1,20 +1,5 @@
-from api.models.simulation.pitstop_model import (get_pitstop_time)
+from api.models.simulation.pitstop_model import get_pitstop_time
 
-def forecast_scenario(race_state, scenario):
-    
-    return {
-        "scenario": "PIT_NOW",
-
-        "expected_finish": 3,
-
-        "expected_race_time": 5284.3,
-
-        "risk_score": 0.22,
-
-        "recommended_compound": "HARD",
-
-        "reason": "Avoid tyre cliff"
-    }
 
 def get_recommended_compound(
     current_compound
@@ -106,7 +91,9 @@ def apply_scenario(
         "laps_before_pit": laps_before_pit
     }
 
-from api.models.simulation.lap_time_engine import (get_degradation)
+from api.models.simulation.lap_time_engine import get_degradation
+
+
 def estimate_remaining_degradation(
     track,
     compound,
@@ -297,19 +284,6 @@ def forecast_scenario(
             pit_loss = scenario_state["pit_loss"],
         )
     )
-    degradation_loss = (
-        estimate_remaining_degradation(
-            track=race_state["track"],
-
-            compound=scenario_state["compound"],
-
-            tyre_age=scenario_state["tyre_age"],
-
-            laps_remaining=
-                race_state["laps_remaining"]
-        )
-    )
-    
     # expected_race_time = (
     #     estimate_race_time(
 

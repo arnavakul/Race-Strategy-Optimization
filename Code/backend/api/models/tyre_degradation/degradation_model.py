@@ -1,9 +1,9 @@
-import numpy as np
-import pandas as pd
-import matplotlib.pyplot as plt
 import os
 import pickle
 
+import matplotlib.pyplot as plt
+import numpy as np
+import pandas as pd
 from scipy.optimize import curve_fit
 
 BASE_DIR = os.path.dirname(os.path.dirname(__file__))
@@ -249,7 +249,7 @@ for track in tracks:
 
             a_fit, b_fit = params
 
-        except Exception as e:
+        except (RuntimeError, ValueError) as e:
 
             print(f"Curve fitting failed for {compound}: {e}")
             continue
@@ -353,12 +353,12 @@ with open(model_path, "wb") as f:
 
 print("\nAll models saved successfully")
 
-for track_name in models:
+for track_name, track_models in models.items():
 
-    for compound in models[track_name]:
+    for compound, parameters in track_models.items():
 
-        a = models[track_name][compound]["a"]
-        b = models[track_name][compound]["b"]
+        a = parameters["a"]
+        b = parameters["b"]
 
         deg_5 = float(power_law(5, a, b))
         deg_10 = float(power_law(10, a, b))

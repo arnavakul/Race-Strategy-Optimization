@@ -1,16 +1,8 @@
 # strategy_evaluator.py
 
-from api.models.simulation.pit_window_model import (
-    evaluate_pit_window
-)
-
-from api.models.simulation.traffic_model import (
-    in_traffic
-)
-
-from api.models.simulation.overtake_model import (
-    calculate_overtake_probability
-)
+from api.models.simulation.overtake_model import calculate_overtake_probability
+from api.models.simulation.pit_window_model import evaluate_pit_window
+from api.models.simulation.traffic_model import in_traffic
 
 
 def generate_candidate_actions(

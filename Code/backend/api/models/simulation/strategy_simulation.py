@@ -1,18 +1,8 @@
-from api.models.simulation.stint_simulator import (
-    simulate_stint
-)
-
-from api.models.simulation.pitstop_model import (
-    get_pitstop_time
-)
-
-from api.models.simulation.race_state import (
-    RaceState
-)
-
-from api.models.simulation.weather_model import (
-    generate_weather_timeline
-)
+from api.models.simulation.fuel_state import RACE_STARTING_FUEL_KG, FuelState
+from api.models.simulation.pitstop_model import get_pitstop_time
+from api.models.simulation.race_state import RaceState
+from api.models.simulation.stint_simulator import simulate_stint
+from api.models.simulation.weather_model import generate_weather_timeline
 
 
 def simulate_strategy(
@@ -21,6 +11,10 @@ def simulate_strategy(
 ):
 
     race_state = RaceState()
+    fuel_state = FuelState(
+        starting_fuel=RACE_STARTING_FUEL_KG,
+        fuel_burn_per_lap=1.8,
+    )
 
     track = race_context["track"]
 
@@ -83,7 +77,9 @@ def simulate_strategy(
 
             starting_lap=race_lap_cursor,
 
-            weekend_tyre_model=weekend_tyre_model
+            weekend_tyre_model=weekend_tyre_model,
+
+            fuel_state=fuel_state,
         )
 
         race_lap_cursor += laps

@@ -1,5 +1,7 @@
 import os
+
 import pandas as pd
+from api.config.paths import DATA_PATH, PROCESSED_PATH
 
 TRACKS = [
     "Abu Dhabi",
@@ -28,21 +30,11 @@ YEARS = [
     2025
 ]
 
-processed_path = (
-    r"C:\DevProjects\Race Strategy Optimization"
-    r"\Code\backend\data\processed"
-)
+processed_path = PROCESSED_PATH
 
-historical_results_file = (
-    r"C:\DevProjects\Race Strategy Optimization"
-    r"\Code\backend\data\historical_results"
-    r"\race_results.parquet"
-)
+historical_results_file = DATA_PATH / "historical_results" / "race_results.parquet"
 
-output_path = (
-    r"C:\DevProjects\Race Strategy Optimization"
-    r"\Code\backend\data\driver_ratings"
-)
+output_path = DATA_PATH / "driver_ratings"
 
 os.makedirs(
     output_path,

@@ -1,14 +1,8 @@
 #It will be the single source for all the strategic races.
 #Every major simulation system will read/write from this.
 
-from api.models.simulation.tyre_set_model import (
-    create_tyre_set
-)
+from api.models.simulation.tyre_set_model import create_tyre_set
 
-from api.models.simulation.traffic_model import (
-    calculate_dirty_air_penalty,
-    in_traffic
-)
 
 class RaceState:
 

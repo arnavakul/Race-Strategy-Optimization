@@ -1,24 +1,12 @@
-import pickle
-import os
 import copy
+import math
+import pickle
+from numbers import Real
 
-BASE_DIR = os.path.dirname(
-    os.path.dirname(
-        os.path.dirname(__file__)
-    )
-)
+from api.config.paths import SAVED_MODELS_PATH
 
-MODEL_PATH = os.path.join(
-    BASE_DIR,
-    "models",
-    "saved_models",
-    "track_characteristics.pkl"
-)
-
-with open(MODEL_PATH, "rb") as f:
+with (SAVED_MODELS_PATH / "track_characteristics.pkl").open("rb") as f:
     TRACK_CHARACTERISTICS = pickle.load(f)
-
-print(TRACK_CHARACTERISTICS.keys())
 
 
 DEFAULT_TRACK = {
@@ -84,19 +72,13 @@ def get_track_parameters(track):
 
         # Find all matching seasons
         matches = [
-
-            key
-
-            for key in TRACK_CHARACTERISTICS.keys()
-
-            if key.startswith(track + "_")
-
+            key for key in TRACK_CHARACTERISTICS if key.startswith(track + "_")
         ]
 
         if matches:
 
             # Pick newest season
-            resolved_track = sorted(matches)[-1]
+            resolved_track = max(matches)
 
         else:
 
@@ -116,9 +98,22 @@ def get_track_parameters(track):
 
                     track_data[key] = {}
 
-                track_data[key].update(value)
+                track_data[key].update(
+                    {
+                        compound: parameter
+                        for compound, parameter in value.items()
+                        if parameter is not None
+                        and (
+                            not isinstance(parameter, Real)
+                            or math.isfinite(float(parameter))
+                        )
+                    }
+                )
 
-            else:
+            elif value is not None and (
+                not isinstance(value, Real)
+                or math.isfinite(float(value))
+            ):
 
                 track_data[key] = value
 

@@ -31,11 +31,7 @@ def forecast_strategy(
 
         fresh_tyre_bonus = 1
 
-    elif action_name == "PIT_PLUS_5":
-
-        fresh_tyre_bonus = 0
-
-    elif action_name == "STAY_OUT":
+    elif action_name == "PIT_PLUS_5" or action_name == "STAY_OUT":
 
         fresh_tyre_bonus = 0
 

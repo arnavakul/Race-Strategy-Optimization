@@ -1,87 +1,36 @@
-from api.models.simulation.race_state import (
-    RaceState
-)
+import random
 
-from api.models.simulation.lap_time_engine import (
-    compute_lap_time
-)
-
-from api.models.simulation.weather_model import (
-    generate_weather_timeline
-)
-
-from api.models.simulation.fuel_state import (
-    FuelState
-)
-
-from api.models.simulation.strategy_decision_engine import (
-    should_pit
-)
-
-from api.models.simulation.crossover_logic import (
-    get_recommended_compound
-)
-
-from api.models.simulation.pitstop_model import (
-    get_pitstop_time
-)
-
-from api.models.simulation.track_model import (
-    get_track_parameters
-)
-
-from api.models.simulation.pit_window_model import (
-    evaluate_pit_window
-)
-
-from api.models.simulation.safety_car_model import (
-    check_safety_car,
-    get_safety_car_multiplier,
-    generate_safety_car_duration
-)
-
-from api.models.simulation.vsc_model import (
-    check_virtual_safety_Car,
-    generate_vsc_duration,
-    get_vsc_multiplier
-)
-
-from api.models.optimization.stochastic_models import (
-    StochasticModels
-)
-
-from api.models.simulation.rival_pool import (
-    create_rival_pool
-)
-
-from api.models.simulation.rival_race_executor import (
-    simulate_rival_lap
-)
-
-from api.models.simulation.rival_gap_calculator import (
-    get_closest_rival_gap
-)
-
-from api.models.simulation.position_tracker import(
-    get_race_leader,
-    get_player_position,
+from api.models.optimization.stochastic_models import StochasticModels
+from api.models.simulation.fuel_state import RACE_STARTING_FUEL_KG, FuelState
+from api.models.simulation.lap_time_engine import compute_lap_time
+from api.models.simulation.overtake_model import evaluate_overtake
+from api.models.simulation.pitstop_model import get_pitstop_time
+from api.models.simulation.position_tracker import (
     calculate_positions,
     gap_to_car_ahead,
     gap_to_car_behind,
     gap_to_leader,
+    get_player_position,
+    get_race_leader,
 )
-
-from api.models.simulation.traffic_model import (
-    calculate_dirty_air_penalty,
-    in_traffic
+from api.models.simulation.race_state import RaceState
+from api.models.simulation.rival_gap_calculator import get_closest_rival_gap
+from api.models.simulation.rival_pool import create_rival_pool
+from api.models.simulation.rival_race_executor import simulate_rival_lap
+from api.models.simulation.safety_car_model import (
+    check_safety_car,
+    generate_safety_car_duration,
+    get_safety_car_multiplier,
 )
-
-from api.models.simulation.overtake_model import (
-    evaluate_overtake
+from api.models.simulation.strategy_decision_engine import should_pit
+from api.models.simulation.track_model import get_track_parameters
+from api.models.simulation.traffic_model import calculate_dirty_air_penalty, in_traffic
+from api.models.simulation.vsc_model import (
+    check_virtual_safety_Car,
+    generate_vsc_duration,
+    get_vsc_multiplier,
 )
-
-import random
-
+from api.models.simulation.weather_model import generate_weather_timeline
 
 # RACE EXECUTOR
 
@@ -129,7 +78,7 @@ def execute_race(
 
     # Initialize fuel system
     fuel = FuelState(
-        starting_fuel=100,
+        starting_fuel=RACE_STARTING_FUEL_KG,
         fuel_burn_per_lap=1.8
     )
 
@@ -186,22 +135,18 @@ def execute_race(
             not vsc_active
             and
             sc_cooldown == 0
+            and check_safety_car()
         ):
 
-            if check_safety_car():
+            safety_car_active = True
 
-                safety_car_active = True
+            safety_car_remaining = generate_safety_car_duration()
 
-                safety_car_remaining = (
-                    generate_safety_car_duration()
-                )
+            safety_car_deployments += 1
 
-                safety_car_deployments += 1
-
-                race_state.log_event(
-                    f"Lap {current_lap}: "
-                    f"SAFETY CAR DEPLOYED"
-                )
+            race_state.log_event(
+                f"Lap {current_lap}: SAFETY CAR DEPLOYED"
+            )
 
         # Random VSC deployment
         if (
@@ -210,22 +155,18 @@ def execute_race(
             not vsc_active
             and
             vsc_cooldown == 0
+            and check_virtual_safety_Car()
         ):
 
-            if check_virtual_safety_Car():
+            vsc_active = True
 
-                vsc_active = True
+            vsc_remaining = generate_vsc_duration()
 
-                vsc_remaining = (
-                    generate_vsc_duration()
-                )
+            vsc_deployments += 1
 
-                vsc_deployments += 1
-
-                race_state.log_event(
-                    f"Lap {current_lap}: "
-                    f"VIRTUAL SAFETY CAR DEPLOYED"
-                )
+            race_state.log_event(
+                f"Lap {current_lap}: VIRTUAL SAFETY CAR DEPLOYED"
+            )
 
         # Handle active safety car
         if safety_car_active:
@@ -311,15 +252,6 @@ def execute_race(
         # Execute pitstop
         if pit_now:
 
-            pit_window = evaluate_pit_window(
-
-                race_state.current_tyre_age,
-
-                track_data["cliff_age"][
-                    race_state.current_compound
-                ]
-            )
-
             # WEATHER PITS ONLY WHEN THERE IS A WEATHER MISMATCH
 
             if pit_reason == "WEATHER_MISMATCH":
@@ -366,11 +298,7 @@ def execute_race(
 
                     new_compound = "MEDIUM"
 
-                elif race_state.current_compound == "MEDIUM":
-
-                    new_compound = "HARD"
-
-                elif race_state.current_compound == "INTERMEDIATE":
+                elif race_state.current_compound == "MEDIUM" or race_state.current_compound == "INTERMEDIATE":
 
                     new_compound = "HARD"
 
@@ -543,9 +471,9 @@ def execute_race(
             print(
                 "corrected:",
                 round(
-                    corrected_lap_time,
+                    lap_data["lap_time"],
                     3
-                ) if 'corrected_lap_time' in locals() else "N/A"
+                )
             )
 
             print(
@@ -774,7 +702,7 @@ def execute_race(
 
             if overtake_result["success"]:
                 
-                from api.models.simulation.overtake_executor import ( execute_overtake)
+                from api.models.simulation.overtake_executor import execute_overtake
 
                 overtake_execution = execute_overtake(
                     player_total_time=total_race_time,

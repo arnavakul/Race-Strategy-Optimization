@@ -12,6 +12,7 @@
 
 import random
 
+
 #deploy sc randomly
 def check_safety_car():
     return random.random() <0.006

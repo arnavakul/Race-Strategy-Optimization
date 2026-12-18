@@ -1,10 +1,8 @@
 from itertools import product
-from api.models.evaluation.validate_stint import (
-    validate_stint
-)
-from api.models.simulation.track_model import (
-    TRACK_CHARACTERISTICS
-)
+
+from api.models.evaluation.validate_stint import validate_stint
+from api.models.simulation.track_model import TRACK_CHARACTERISTICS
+
 
 def calibrate():
     track_key = "bahrain_2024"

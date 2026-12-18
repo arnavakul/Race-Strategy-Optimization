@@ -1,165 +1,75 @@
-import os
-import glob
+"""Extract pit loss from recorded pit-in and pit-out laps."""
+
 import pickle
+
 import pandas as pd
+from api.config.paths import FULL_LAPS_PATH, PITSTOP_DATA_PATH, SAVED_MODELS_PATH
 
-BASE_DIR = os.path.dirname(
-    os.path.dirname(
-        os.path.dirname(
-            os.path.dirname(__file__)
-        )
-    )
-)
 
-processed_data_path = os.path.join(
-    BASE_DIR,
-    "data",
-    "processed",
-    "full_laps"
-)
+def build_pitstop_model() -> dict[str, float]:
+    files = sorted(FULL_LAPS_PATH.glob("*.parquet"))
+    if not files:
+        raise FileNotFoundError(f"No race lap files found in {FULL_LAPS_PATH}")
 
-files = glob.glob(
-    os.path.join(processed_data_path, "*.parquet")
-)
-
-if len(files) == 0:
-    raise FileNotFoundError(
-        f"No parquet files found in:\n{processed_data_path}"
-    )
-
-all_records = []
-
-for file in files:
-
-    print(f"\nProcessing: {file}")
-
-    df = pd.read_parquet(file)
-
-    pit_laps = df[
-        df['PitInTime'].notna()
-    ].copy()
-
-    for _, lap in pit_laps.iterrows():
-
-        driver = lap['Driver']
-
-        lap_number = lap['LapNumber']
-
-        driver_laps = df[
-            df['Driver'] == driver
-        ].copy()
-
-        previous_laps = driver_laps[
-            (
-                driver_laps['LapNumber']
-                >= lap_number - 3
-            )
-            &
-            (
-                driver_laps['LapNumber']
-                < lap_number
-            )
-        ]
-
-        clean_previous_laps = previous_laps[
-            previous_laps['PitInTime'].isna()
-        ]
-
-        baseline = clean_previous_laps[
-            'LapTimeSeconds'
-        ].mean()
-
-        if pd.isna(baseline):
-            continue
-
-        pit_in_lap_time = lap[
-            'LapTimeSeconds'
-        ]
-
-        pit_out_lap = driver_laps[
-            driver_laps['LapNumber']
-            == lap_number + 1
-        ]
-
-        if len(pit_out_lap) == 0:
-            continue
-
-        pit_out_lap_time = pit_out_lap.iloc[0][
-            'LapTimeSeconds'
-        ]
-
-        pit_loss = (
-            (
-                pit_in_lap_time
-                +
-                pit_out_lap_time
-            )
-            -
-            (2 * baseline)
-        )
-
-        record = {
-            'Driver': driver,
-            'LapNumber': lap_number,
-            'PitLoss': pit_loss,
-            'Compound': lap['Compound'],
-            'Track': lap['Track'],
-            'RaceYear': lap['RaceYear']
+    all_records = []
+    for file_path in files:
+        laps = pd.read_parquet(file_path)
+        required = {
+            "Driver", "LapNumber", "PitInTime", "LapTimeSeconds", "Compound", "Track"
         }
+        if not required.issubset(laps.columns):
+            continue
 
-        all_records.append(record)
+        laps["LapNumber"] = pd.to_numeric(laps["LapNumber"], errors="coerce")
+        laps["LapTimeSeconds"] = pd.to_numeric(
+            laps["LapTimeSeconds"], errors="coerce"
+        )
+        for _, pit_lap in laps.loc[laps["PitInTime"].notna()].iterrows():
+            driver_laps = laps.loc[laps["Driver"] == pit_lap["Driver"]]
+            lap_number = pit_lap["LapNumber"]
+            previous_laps = driver_laps.loc[
+                driver_laps["LapNumber"].between(lap_number - 3, lap_number - 1)
+                & driver_laps["PitInTime"].isna(),
+                "LapTimeSeconds",
+            ]
+            next_lap = driver_laps.loc[
+                driver_laps["LapNumber"] == lap_number + 1,
+                "LapTimeSeconds",
+            ]
+            if previous_laps.empty or next_lap.empty:
+                continue
+            baseline = previous_laps.mean()
+            pit_loss = pit_lap["LapTimeSeconds"] + next_lap.iloc[0] - 2 * baseline
+            if not 10 < pit_loss < 45:
+                continue
+            all_records.append(
+                {
+                    "Driver": pit_lap["Driver"],
+                    "LapNumber": lap_number,
+                    "PitLoss": float(pit_loss),
+                    "Compound": pit_lap["Compound"],
+                    "Track": pit_lap["Track"],
+                    "RaceYear": pit_lap.get("RaceYear"),
+                }
+            )
 
-
-pitstop_df = pd.DataFrame(all_records)
-
-pitstop_df = pitstop_df[
-    pitstop_df['PitLoss'] > 10
-]
-
-pitstop_df = pitstop_df[
-    pitstop_df['PitLoss'] < 45
-]
-
-print("\nPitstop Dataset:")
-print(pitstop_df.head())
-
-track_pit_loss = pitstop_df.groupby(
-    'Track'
-)['PitLoss'].median()
-
-track_pit_loss_dict = (
-    track_pit_loss.to_dict()
-)
-
-print("\nTrack Pit Loss Model:")
-print(track_pit_loss_dict)
-
-save_path = os.path.join(
-    BASE_DIR,
-    "models",
-    "saved_models"
-)
-
-os.makedirs(save_path, exist_ok=True)
-
-save_file = os.path.join(
-    save_path,
-    "pitstop_loss.pkl"
-)
-
-with open(save_file, "wb") as f:
-
-    pickle.dump(
-        track_pit_loss_dict,
-        f
+    pitstop_data = pd.DataFrame(all_records)
+    if pitstop_data.empty:
+        raise ValueError("No valid pit stop observations were found")
+    model = (
+        pitstop_data.groupby("Track", observed=True)["PitLoss"]
+        .median()
+        .to_dict()
     )
+    model = {str(track): float(loss) for track, loss in model.items()}
 
-print(f"\nSaved → {save_file}")
+    SAVED_MODELS_PATH.mkdir(parents=True, exist_ok=True)
+    PITSTOP_DATA_PATH.mkdir(parents=True, exist_ok=True)
+    with (SAVED_MODELS_PATH / "pitstop_loss.pkl").open("wb") as model_file:
+        pickle.dump(model, model_file)
+    pitstop_data.to_parquet(PITSTOP_DATA_PATH / "pitstop_dataset.parquet", index=False)
+    return model
 
-pitstop_df.to_parquet(
-    os.path.join(
-        save_path,
-        "pitstop_dataset.parquet"
-    ),
-    index=False
-)
+
+if __name__ == "__main__":
+    print(build_pitstop_model())

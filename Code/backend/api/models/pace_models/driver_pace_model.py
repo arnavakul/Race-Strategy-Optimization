@@ -1,27 +1,11 @@
-import os
-import pandas as pd
 import joblib
+import pandas as pd
+from api.config.paths import CLEAN_LAPS_PATH, OUTPUTS_PATH, SAVED_MODELS_PATH
+from sklearn.ensemble import RandomForestRegressor
+from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
+from sklearn.model_selection import GroupShuffleSplit
+from sklearn.preprocessing import LabelEncoder
 
-from sklearn.metrics import (
-
-    mean_absolute_error,
-
-    mean_squared_error,
-
-    r2_score
-)
-
-from sklearn.preprocessing import (
-    LabelEncoder
-)
-
-from sklearn.model_selection import (
-    train_test_split
-)
-
-from sklearn.ensemble import (
-    RandomForestRegressor
-)
 
 # Load every parquet file from:
 # data/processed/clean_laps/
@@ -30,32 +14,10 @@ from sklearn.ensemble import (
 # Return dataframe
 def load_training_data():
 
-    data_folder = (
-        "data/processed/clean_laps"
-    )
-
     all_dataframes = []
 
-    for file in os.listdir(
-        data_folder
-    ):
-
-        if file.endswith(
-            ".parquet"
-        ):
-
-            path = os.path.join(
-                data_folder,
-                file
-            )
-
-            df = pd.read_parquet(
-                path
-            )
-
-            all_dataframes.append(
-                df
-            )
+    for path in sorted(CLEAN_LAPS_PATH.glob("*.parquet")):
+        all_dataframes.append(pd.read_parquet(path))
 
     if len(all_dataframes) == 0:
 
@@ -155,7 +117,7 @@ def encode_features(df):
     encoders["Track"] = (
         track_encoder
     )
-    
+
     #Compound Encoder
 
     compound_encoder = LabelEncoder()
@@ -250,29 +212,28 @@ def train_driver_pace_model():
         df["TrackStatus"].value_counts()
     )
 
+    groups = (
+        df["Track"].astype(str)
+        + "_"
+        + df["RaceYear"].astype(str)
+    )
     X, y, encoders = (
         encode_features(df)
     )
+    encoders["NormalizedLapTimeMean"] = float(y.mean())
 
-    X_train,\
-    X_test,\
-    y_train,\
-    y_test = train_test_split(
-
-        X,
-
-        y,
-
-        test_size=0.20,
-
-        random_state=42
-    )
+    splitter = GroupShuffleSplit(n_splits=1, test_size=0.20, random_state=42)
+    train_indices, test_indices = next(splitter.split(X, y, groups=groups))
+    X_train, X_test = X.iloc[train_indices], X.iloc[test_indices]
+    y_train, y_test = y.iloc[train_indices], y.iloc[test_indices]
 
     model = RandomForestRegressor(
 
-        n_estimators=200,  # MORE STABLE MORE SLOWER No of trees
+        n_estimators=150,
 
-        max_depth=15,      # not making the tree infinitely complex
+        max_depth=12,
+
+        min_samples_leaf=3,
 
         random_state=42,
 
@@ -353,26 +314,17 @@ def train_driver_pace_model():
         feature_importance
     )
 
-    os.makedirs(
-
-        "outputs/model_reports",
-
-        exist_ok=True
-    )
+    report_path = OUTPUTS_PATH / "model_reports"
+    report_path.mkdir(parents=True, exist_ok=True)
 
     feature_importance.to_csv(
 
-        "outputs/model_reports/driver_pace_feature_importance.csv",
+        report_path / "driver_pace_feature_importance.csv",
 
         index=False
     )
 
-    os.makedirs(
-
-        "saved_models",
-
-        exist_ok=True
-    )
+    SAVED_MODELS_PATH.mkdir(parents=True, exist_ok=True)
 
     #Saving the model
 
@@ -380,7 +332,7 @@ def train_driver_pace_model():
 
         model,
 
-        "saved_models/driver_pace_model_v1.pkl"
+        SAVED_MODELS_PATH / "driver_pace_model_v1.pkl"
     )
 
     #Saving the encoders
@@ -389,7 +341,7 @@ def train_driver_pace_model():
 
         encoders,
 
-        "saved_models/driver_pace_encoders.pkl"
+        SAVED_MODELS_PATH / "driver_pace_encoders.pkl"
     )
 
     print(
@@ -413,5 +365,3 @@ if __name__ == "__main__":
     )
 
     train_driver_pace_model()
-    
-    

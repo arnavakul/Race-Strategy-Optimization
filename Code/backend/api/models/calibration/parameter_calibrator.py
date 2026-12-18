@@ -7,13 +7,9 @@
 # 5. Re-run simulation
 # 6. Keep best parameters
 
-from api.models.evaluation.validate_stint import(
-    validate_stint
-)
+from api.models.evaluation.validate_stint import validate_stint
+from api.models.simulation.track_model import TRACK_CHARACTERISTICS
 
-from api.models.simulation.track_model import(
-    TRACK_CHARACTERISTICS
-)
 
 def calibrate_soft_degradation():
     best_mae = float("inf")

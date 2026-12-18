@@ -1,76 +1,35 @@
-import pickle
+"""Fuel load state shared across every stint in a race."""
 
-from api.config.paths import (
-    SAVED_MODELS_PATH
-)
+from math import isfinite
 
+from api.models.simulation.fuel_model import get_fuel_effect_per_kg
 
-with open(
-    SAVED_MODELS_PATH / "fuel_model.pkl",
-    "rb"
-) as f:
-
-    fuel_model = pickle.load(f)
-
-
-FUEL_EFFECT_PER_KG = (
-    fuel_model["fuel_effect_per_kg"]
-)
+FUEL_EFFECT_PER_KG = get_fuel_effect_per_kg()
+FUEL_BURN_PER_LAP_KG = 1.8
+RACE_STARTING_FUEL_KG = 110.0
 
 
 class FuelState:
-
-    def __init__(
-        self,
-        starting_fuel,
-        fuel_burn_per_lap
-    ):
+    def __init__(self, starting_fuel: float, fuel_burn_per_lap: float):
+        starting_fuel = float(starting_fuel)
+        fuel_burn_per_lap = float(fuel_burn_per_lap)
+        if not isfinite(starting_fuel) or starting_fuel < 0:
+            raise ValueError("starting_fuel must be a finite, non-negative mass")
+        if not isfinite(fuel_burn_per_lap) or fuel_burn_per_lap < 0:
+            raise ValueError("fuel_burn_per_lap must be a finite, non-negative mass")
 
         self.current_fuel = starting_fuel
+        self.fuel_burn_per_lap = fuel_burn_per_lap
 
-        self.fuel_burn_per_lap = (
-            fuel_burn_per_lap
+    def get_fuel_correction(self) -> float:
+        return self.current_fuel * FUEL_EFFECT_PER_KG
+
+    def burn_fuel(self) -> None:
+        self.current_fuel = max(
+            0.0,
+            self.current_fuel - self.fuel_burn_per_lap,
         )
 
-    def getFuelCorrection(self):
-
-        return (
-
-            self.current_fuel
-            * FUEL_EFFECT_PER_KG
-        )
-
-    def burnFuel(self):
-
-        self.current_fuel -= (
-            self.fuel_burn_per_lap
-        )
-
-        if self.current_fuel < 0:
-
-            self.current_fuel = 0
-
-
-if __name__ == "__main__":
-
-    fuel = FuelState(
-
-        starting_fuel=100,
-
-        fuel_burn_per_lap=1.8
-    )
-
-    for lap in range(5):
-
-        print(
-
-            f"Lap {lap+1} | "
-
-            f"Fuel: "
-            f"{fuel.current_fuel:.2f} kg | "
-
-            f"Correction: "
-            f"{fuel.getFuelCorrection():.3f}"
-        )
-
-        fuel.burnFuel()
+    # Preserve the original public method names for existing callers.
+    getFuelCorrection = get_fuel_correction
+    burnFuel = burn_fuel

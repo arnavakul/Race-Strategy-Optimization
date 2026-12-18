@@ -3,9 +3,8 @@
 # - used tyre sets
 # - heat cycles
 
-from api.models.optimization.stochastic_models import (
-    StochasticModels
-)
+from api.models.optimization.stochastic_models import StochasticModels
+
 
 def create_tyre_set(
     compound,

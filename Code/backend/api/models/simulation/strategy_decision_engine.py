@@ -6,21 +6,15 @@
 # react to weather?
 # react to degradation?
 
-from api.models.simulation.track_model import (get_track_parameters)
-
-from api.models.simulation.pit_window_model import(evaluate_pit_window)
-
-from api.models.simulation.strategy_profile import (STRATEGY_PROFILES)
-
-from api.models.simulation.safety_car_model import (get_safety_car_multiplier,generate_safety_car_duration,check_safety_car)
-
-from api.models.simulation.rival_startegy_model import(
-    should_attempt_overcut,
-    should_attempt_undercut
-)
-
 import random
-import os
+
+from api.models.simulation.pit_window_model import evaluate_pit_window
+from api.models.simulation.rival_startegy_model import (
+    should_attempt_overcut,
+    should_attempt_undercut,
+)
+from api.models.simulation.strategy_profile import STRATEGY_PROFILES
+from api.models.simulation.track_model import get_track_parameters
 
 DEBUG_STRATEGY = False
 
@@ -152,23 +146,10 @@ def should_pit(
         )
     )
     
-    if weather_state == "MIXED":
-        
-        if compound == "INTERMEDIATE":
-            
-            return {
-                "pit":False,
-                "reason": "WEATHER_PROTECTION"
-            }
-    
-    if weather_state == "WET":
-        
-        if compound == 'WET':
-            
-            return{
-                "pit":False,
-                "reason":"WEATHER_PROTECTION"
-            }
+    if (
+        weather_state == "MIXED" and compound == "INTERMEDIATE"
+    ) or (weather_state == "WET" and compound == "WET"):
+        return {"pit": False, "reason": "WEATHER_PROTECTION"}
 
     if not correct_tyre:
 

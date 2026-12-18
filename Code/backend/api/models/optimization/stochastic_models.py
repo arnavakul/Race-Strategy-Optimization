@@ -3,9 +3,8 @@
 
 import random
 
-from api.models.simulation.simulation_config import (
-    SIMULATION_CONFIG
-)
+from api.models.simulation.simulation_config import SIMULATION_CONFIG
+
 
 class StochasticModels: 
     

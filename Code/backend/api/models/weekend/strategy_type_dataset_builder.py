@@ -1,7 +1,6 @@
 import os
-import pickle
+
 import pandas as pd
-import json
 
 BASE_DIR = os.path.dirname(
     os.path.dirname(

@@ -1,78 +1,23 @@
-from api.models.optimization.strategy_generator import (
-    generate_strategies
+from api.models.optimization.race_variability_monte_carlo import (
+    run_strategy_monte_carlo,
 )
+from api.models.optimization.strategy_generator import generate_strategies
+from api.models.simulation.strategy_simulation import simulate_strategy
 
-from api.models.simulation.strategy_simulation import (
-    simulate_strategy
-)
-
-from api.models.optimization.race_variability_monte_carlo import(
-    run_strategy_monte_carlo
-)
-
-from api.models.simulation.race_constraints import(
-    validate_weather_strategy
-)
-
-from api.models.simulation.weather_model import(
-    generate_weather_state
-)
 
 def strategy_optimizer(
     race_context,
     risk_factor=0.5
 ):
     
-    track = race_context["track"]
-    
-    weekend_tyre_model = race_context[
-        "weekend_tyre_model"
-    ]
-    track_characteristics = race_context["track_characteristics"]
-
     total_laps = race_context["total_laps"]
 
-    
     strategies = generate_strategies(total_laps)
-    
-    team_strength = race_context["team_strength"]
-
-    print(
-        f"Generated Strategies: "
-        f"{len(strategies)}"
-    )
-
-    # DEBUG MODE
-    strategies = strategies[:5]
-
-    print(
-        f"Testing "
-        f"{len(strategies)} "
-        f"strategies only"
-)
 
     results = []
 
-    for index, strategy in enumerate(
-        strategies,
-        start=1
-    ):
+    for strategy in strategies:
 
-        print(
-            f"\nProcessing "
-            f"{index}/{len(strategies)}"
-        )
-        
-        weather_state = generate_weather_state()
-        is_valid_weather_strategy = (
-            validate_weather_strategy(
-                strategy, weather_state
-            )
-        )
-        
-        if not is_valid_weather_strategy:
-            continue
-        
         # mc_result = run_strategy_monte_carlo(
         #     strategy=strategy,
         #     track = race_context["track"],
@@ -107,12 +52,7 @@ def strategy_optimizer(
             / total_laps
         )
 
-        compounds_used = list(
-            set(
-                compound
-                for compound, _ in strategy
-            )
-        )
+        compounds_used = list({compound for compound, _ in strategy})
 
         strategy_type = (
             f"{len(strategy)-1}-stop"

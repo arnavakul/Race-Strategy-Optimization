@@ -1,18 +1,5 @@
-import sys
-import os
-
-sys.path.append(
-    os.path.abspath(
-        os.path.join(
-            os.path.dirname(__file__),
-            ".."
-        )
-    )
-)
-
-from api.models.simulation.race_constraints import (
-    validate_strategy
-)
+from api.models.simulation.pitstop_model import get_pitstop_time
+from api.models.simulation.race_constraints import validate_strategy
 
 
 def test_valid_strategy():
@@ -100,3 +87,7 @@ def test_negative_laps():
     )
 
     assert result is False
+
+
+def test_pitstop_model_resolves_seasoned_track_names():
+    assert get_pitstop_time("bahrain_2024") == get_pitstop_time("Bahrain")
